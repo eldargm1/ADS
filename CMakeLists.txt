@@ -2,13 +2,19 @@ cmake_minimum_required(VERSION 3.14)
 set(CMAKE_CXX_STANDARD 14)
 set(CMAKE_CXX_STANDARD_REQUIRED ON)
 
-project(Algorithms-and-Data-Structures)
+project(DataStructure)
 
 include(cmake/function.cmake)
 
 add_subdirectory(lib_easy_example)
 add_subdirectory(DataStructure)
 add_subdirectory(Algorithms)
+add_subdirectory(lib_set)
+add_subdirectory(lib_singly_linked_list)
+add_subdirectory(lib_stack_on_list)
+add_subdirectory(lib_stack_on_mass)
+add_subdirectory(lib_queue_on_list)
+add_subdirectory(lib_queue_on_mass)
 add_subdirectory(main)
 add_subdirectory(DS_APP)
 

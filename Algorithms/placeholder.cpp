@@ -1,3 +1,9 @@
+#include "../Algorithms/placeholder.h"
+
 namespace algo {
-int placeholder_algo() { return 0; }
+
+float divide_numbers(int a, int b) {
+  return division(a, b);
 }
+
+}  // namespace algo
