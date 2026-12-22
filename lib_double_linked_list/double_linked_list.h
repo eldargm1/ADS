@@ -26,7 +26,7 @@ public:
 
     template <typename Type>
     class Iterator {
-       public:
+        public:
         explicit Iterator(Type* cur = nullptr, Node* tail = nullptr) noexcept
             : cur_(cur), tail_(tail) {
         }
@@ -132,7 +132,7 @@ public:
             return !(*this == other);
         }
 
-       private:
+        private:
         Type* cur_;
         Node* tail_;
     };
