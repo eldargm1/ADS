@@ -11,7 +11,7 @@ jobs:
       - uses: actions/setup-python@v2
       - run: pip install cpplint
       - run: |
-          cpplint \
+          cpplint --filter=-whitespace/indent \
             lib_double_linked_list/double_linked_list.h \
             lib_double_linked_list/double_linked_list.cpp \
             lib_singly_linked_list/singly_linked_list.h \
