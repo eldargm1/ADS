@@ -9,7 +9,7 @@
 
 template <typename T>
 class TStackOnMass {
-public:
+ public:
     explicit TStackOnMass(size_t size = 50);
     TStackOnMass(const TStackOnMass& other);
 
@@ -26,7 +26,7 @@ public:
     bool is_empty() const noexcept;
     bool is_full() const noexcept;
 
-private:
+ private:
     static constexpr size_t kEmptyTop = static_cast<size_t>(-1);
 
     T* data_;

@@ -8,7 +8,7 @@
 
 template <typename T>
 class TQueueOnMass {
-public:
+ public:
     explicit TQueueOnMass(size_t size = 50);
     TQueueOnMass(const TQueueOnMass& other);
 
@@ -23,7 +23,7 @@ public:
     bool is_empty() const noexcept;
     bool is_full() const noexcept;
 
-private:
+ private:
     T* data_;
     size_t size_;
     size_t count_;

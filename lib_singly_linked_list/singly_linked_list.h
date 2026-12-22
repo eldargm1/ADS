@@ -8,7 +8,7 @@
 
 template <typename T>
 class SinglyLinkedList {
-public:
+ public:
     struct Node {
         T data;
         Node* next;
@@ -22,7 +22,7 @@ public:
 
     template <typename Type>
     class Iterator {
-        public:
+         public:
         explicit Iterator(Type* cur = nullptr) : cur_(cur) {}
         Iterator(const Iterator&) = default;
 
@@ -97,7 +97,7 @@ public:
             return !(*this == other);
         }
 
-        private:
+         private:
         Type* cur_;
     };
 
@@ -137,7 +137,7 @@ public:
 
     T& top() const;
 
-private:
+ private:
     void clear() noexcept;
 
     Node* head_;

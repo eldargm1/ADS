@@ -8,7 +8,7 @@
 
 template <typename T>
 class DLinkedList {
-public:
+ public:
     struct Node {
         T data;
         Node* prev;
@@ -26,7 +26,7 @@ public:
 
     template <typename Type>
     class Iterator {
-         public:
+          public:
         explicit Iterator(Type* cur = nullptr, Node* tail = nullptr) noexcept
             : cur_(cur), tail_(tail) {
         }
@@ -132,7 +132,7 @@ public:
             return !(*this == other);
         }
 
-         private:
+          private:
         Type* cur_;
         Node* tail_;
     };
@@ -328,7 +328,7 @@ public:
         return tail_->data;
     }
 
-private:
+ private:
     void clear() noexcept {
         Node* cur = head_;
         while (cur != nullptr) {

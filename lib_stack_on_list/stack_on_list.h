@@ -10,7 +10,7 @@
 
 template <typename T>
 class TStackOnList {
-public:
+ public:
     explicit TStackOnList(size_t size = 50);
     TStackOnList(const TStackOnList& other);
 
@@ -25,7 +25,7 @@ public:
     bool is_empty() const noexcept;
     bool is_full() const noexcept;
 
-private:
+ private:
     SinglyLinkedList<T> data_;
     size_t size_;
 };
