@@ -26,7 +26,7 @@ public:
 
     template <typename Type>
     class Iterator {
-    public:
+      public:
         explicit Iterator(Type* cur = nullptr, Node* tail = nullptr) noexcept
             : cur_(cur), tail_(tail) {
         }
@@ -132,7 +132,7 @@ public:
             return !(*this == other);
         }
 
-    private:
+      private:
         Type* cur_;
         Node* tail_;
     };
@@ -141,8 +141,12 @@ public:
     using iterator = Iterator<Node>;
     using const_iterator = Iterator<const Node>;
 
-    iterator begin() noexcept { return iterator(head_, tail_); }
-    iterator end() noexcept { return iterator(nullptr, tail_); }
+    iterator begin() noexcept {
+      return iterator(head_, tail_);
+    }
+    iterator end() noexcept {
+      return iterator(nullptr, tail_);
+    }
 
     const_iterator begin() const noexcept { return const_iterator(head_, tail_); }
     const_iterator end() const noexcept { return const_iterator(nullptr, tail_); }
@@ -194,8 +198,7 @@ public:
         Node* new_node = new Node(element, nullptr, head_);
         if (head_ != nullptr) {
             head_->prev = new_node;
-        }
-        else {
+        } else {
             tail_ = new_node;
         }
         head_ = new_node;
@@ -206,8 +209,7 @@ public:
         Node* new_node = new Node(element, tail_, nullptr);
         if (tail_ != nullptr) {
             tail_->next = new_node;
-        }
-        else {
+        } else {
             head_ = new_node;
         }
         tail_ = new_node;
@@ -247,8 +249,7 @@ public:
         head_ = head_->next;
         if (head_ != nullptr) {
             head_->prev = nullptr;
-        }
-        else {
+        } else {
             tail_ = nullptr;
         }
         delete old_head;
@@ -265,8 +266,7 @@ public:
         tail_ = tail_->prev;
         if (tail_ != nullptr) {
             tail_->next = nullptr;
-        }
-        else {
+        } else {
             head_ = nullptr;
         }
         delete old_tail;
