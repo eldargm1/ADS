@@ -1,393 +1,323 @@
-#pragma once // Защита от повторного включения заголовочного файла при сборке
+// Copyright 2026 eldargm1
 
-#include <cstddef>    // Для типа size_t (размеры, счётчики и индексы)
-#include <stdexcept>  // Для стандартных исключений (out_of_range, invalid_argument, underflow_error)
+#ifndef LIB_SINGLY_LINKED_LIST_SINGLY_LINKED_LIST_H_
+#define LIB_SINGLY_LINKED_LIST_SINGLY_LINKED_LIST_H_
 
-template <typename T> // Шаблон класса: список хранит элементы любого типа T
+#include <cstddef>
+#include <stdexcept>
+
+template <typename T>
 class SinglyLinkedList {
-    using List = SinglyLinkedList; // Короткий псевдоним типа списка внутри класса
-
-    // Внутренний узел односвязного списка: хранит значение и указатель только на следующий узел
+public:
     struct Node {
-        T _data;     // Данные узла
-        Node* _next; // Указатель на следующий узел (или nullptr, если узел последний)
+        T data;
+        Node* next;
 
-        // Конструктор узла: сразу кладёт data и задаёт _next (по умолчанию nullptr)
-        explicit Node(const T& data, Node* next = nullptr);
-        Node(const Node&) = default; // Копирование узла по умолчанию
-        Node(Node&&) = default;      // Перемещение узла по умолчанию
+        explicit Node(const T& data_val, Node* next_ptr = nullptr);
+        Node(const Node&) = default;
+        Node(Node&&) = default;
 
-        ~Node() = default; // Деструктор узла по умолчанию (сам узел удаляет внешний код через delete)
+        ~Node() = default;
     };
 
-    // Однонаправленный итератор по узлам: Type может быть Node или const Node (для const_iterator)
     template <typename Type>
     class Iterator {
-        Type* _cur; // Текущий узел, на который указывает итератор (nullptr — конец / за последним элементом)
-
     public:
-        // Создаёт итератор на заданный узел (по умолчанию nullptr)
-        explicit Iterator(Type* cur = nullptr) {
-            _cur = cur;
-        }
-        Iterator(const Iterator&) = default; // Копирование итератора
+        explicit Iterator(Type* cur = nullptr) : cur_(cur) {}
+        Iterator(const Iterator&) = default;
 
-        // Разыменование (*it): возвращает ссылку на данные текущего узла
         auto& operator*() const {
-            // Если стоим на nullptr (например, в end() или пустом списке) — брать значение нельзя
-            if (_cur == nullptr) {
+            if (cur_ == nullptr) {
                 throw std::out_of_range("Null iterator");
             }
 
-            return _cur->_data;
+            return cur_->data;
         }
 
-        // Доступ к полям/методам элемента через стрелку (it->поле)
         auto* operator->() const {
-            if (_cur == nullptr) {
+            if (cur_ == nullptr) {
                 throw std::out_of_range("Dereferencing null iterator");
             }
 
-            return &(_cur->_data);
+            return &(cur_->data);
         }
 
-        // Присваивание одного итератора другому
         Iterator& operator=(const Iterator& other) noexcept {
             if (this == &other) {
                 return *this;
             }
 
-            this->_cur = other._cur;
-
+            cur_ = other.cur_;
             return *this;
         }
 
-        // Префиксный инкремент (++it): сдвигает на следующий узел и возвращает ссылку на себя
         Iterator& operator++() {
-            // Нельзя шагать дальше, если уже дошли до nullptr
-            if (_cur == nullptr) {
+            if (cur_ == nullptr) {
                 throw std::out_of_range("Iterator out of range");
             }
 
-            _cur = _cur->_next;
-
+            cur_ = cur_->next;
             return *this;
         }
 
-        // Постфиксный инкремент (it++): сохраняет старое состояние, сдвигает текущий итератор и возвращает старый
         Iterator operator++(int) {
             Iterator temp = *this;
-
             ++(*this);
-
             return temp;
         }
 
-        // Сдвиг вперёд на val шагов (it += k)
         Iterator& operator+=(int val) {
-            // Шагать назад в односвязном списке через += нельзя — запрещаем отрицательный сдвиг
             if (val < 0) {
                 throw std::invalid_argument("+= argument can't be negative");
             }
 
-            // Делаем val шагов по _next, проверяя на каждом шаге, не вышли ли за nullptr
             while (val > 0) {
-                if (_cur == nullptr) {
+                if (cur_ == nullptr) {
                     throw std::out_of_range("Iterator out of range");
                 }
 
-                _cur = _cur->_next;
+                cur_ = cur_->next;
                 --val;
             }
 
             return *this;
         }
 
-        // Возвращает новый итератор, сдвинутый на val шагов вперёд (it + k), не меняя исходный
         Iterator operator+(int val) const {
             Iterator temp = *this;
-
             temp += val;
-
             return temp;
         }
 
-        // Два итератора равны, если указывают на один и тот же узел (или оба на nullptr)
         bool operator==(const Iterator& other) const noexcept {
-            return this->_cur == other._cur;
+            return cur_ == other.cur_;
         }
 
-        // Неравенство — просто отрицание равенства
         bool operator!=(const Iterator& other) const noexcept {
             return !(*this == other);
         }
+
+    private:
+        Type* cur_;
     };
 
-    Node* _head;  // Указатель на первый узел списка (или nullptr, если список пуст)
-    Node* _tail;  // Указатель на последний узел списка (или nullptr, если список пуст)
-    size_t _size; // Текущее количество узлов в списке
+    using List = SinglyLinkedList;
+    using iterator = Iterator<Node>;
+    using const_iterator = Iterator<const Node>;
 
-public:
-    typedef Iterator<Node> iterator;             // Обычный итератор для изменения элементов
-    typedef Iterator<const Node> const_iterator; // Константный итератор для чтения
+    iterator begin() noexcept { return iterator(head_); }
+    iterator end() noexcept { return iterator(nullptr); }
 
-    // Начало списка — первый узел _head
-    iterator begin() noexcept {
-        return iterator(_head);
-    }
+    const_iterator begin() const noexcept { return const_iterator(head_); }
+    const_iterator end() const noexcept { return const_iterator(nullptr); }
 
-    // Конец списка в односвязном списке — позиция за последним узлом, то есть nullptr
-    iterator end() noexcept {
-        return iterator(nullptr);
-    }
+    SinglyLinkedList();
+    SinglyLinkedList(const SinglyLinkedList& other);
+    SinglyLinkedList(SinglyLinkedList&& other) noexcept;
 
-    // Константные версии begin() и end() для const-списков
-    const_iterator begin() const noexcept {
-        return const_iterator(_head);
-    }
+    ~SinglyLinkedList();
 
-    const_iterator end() const noexcept {
-        return const_iterator(nullptr);
-    }
+    List& operator=(const List& other);
+    List& operator=(List&& other) noexcept;
 
-    SinglyLinkedList();                               // Конструктор пустого списка
-    SinglyLinkedList(const SinglyLinkedList& other);  // Конструктор глубокого копирования
-    SinglyLinkedList(SinglyLinkedList&& other) noexcept; // Конструктор перемещения (забирает указатели)
+    void push_front(const T& element);
+    void push_back(const T& element);
+    Node* insert(const T& element, size_t index);
+    Node* insert(const T& element, Node* pos);
 
-    ~SinglyLinkedList(); // Деструктор: очищает все узлы через clear()
+    T pop_front();
+    T pop_back();
+    T erase(size_t index);
+    T erase(Node* pos);
 
-    List& operator=(const List& other);     // Копирующее присваивание
-    List& operator=(List&& other) noexcept; // Перемещающее присваивание
+    Node* find(const T& element) const noexcept;
 
-    void push_front(const T& element);         // Вставка в начало списка за O(1)
-    void push_back(const T& element);          // Вставка в конец списка за O(1) (благодаря _tail)
-    Node* insert(const T& element, size_t index); // Вставка элемента на позицию по индексу
-    Node* insert(const T& element, Node* pos);    // Вставка элемента перед узлом pos
+    size_t size() const noexcept;
+    bool is_empty() const noexcept;
 
-    T pop_front();       // Удаление и возврат первого элемента за O(1)
-    T pop_back();        // Удаление и возврат последнего элемента (ищет предпоследний узел)
-    T erase(size_t index); // Удаление элемента по индексу
-    T erase(Node* pos);    // Удаление конкретного узла pos
-
-    Node* find(const T& element) const noexcept; // Поиск первого узла с заданным значением
-
-    inline size_t size() const noexcept;     // Текущее число элементов (_size)
-    inline bool is_empty() const noexcept; // Проверка, пуст ли список (_size == 0)
-
-    inline T& top() const; // Возвращает данные первого элемента (_head->_data)
+    T& top() const;
 
 private:
-    void clear() noexcept; // Удаляет все узлы и сбрасывает _head, _tail, _size
+    void clear() noexcept;
+
+    Node* head_;
+    Node* tail_;
+    size_t size_;
 };
 
 template <typename T>
-// Инициализируем поля узла: данные и указатель на следующий узел
-SinglyLinkedList<T>::Node::Node(const T& data, Node* next) {
-    _data = data;
-    _next = next;
+SinglyLinkedList<T>::Node::Node(const T& data_val, Node* next_ptr)
+    : data(data_val), next(next_ptr) {
 }
 
 template <typename T>
-// Пустой список: указателей нет, размер 0
-SinglyLinkedList<T>::SinglyLinkedList() {
-    _head = nullptr;
-    _tail = nullptr;
-    _size = 0;
+SinglyLinkedList<T>::SinglyLinkedList()
+    : head_(nullptr), tail_(nullptr), size_(0) {
 }
 
 template <typename T>
-// Конструктор копирования: создаёт независимую копию всех узлов из other
 SinglyLinkedList<T>::SinglyLinkedList(const SinglyLinkedList& other) {
-    // Если копируем пустой список — просто делаем этот список пустым и выходим
-    if (!other._head) {
-        _head = nullptr;
-        _tail = nullptr;
-        _size = 0;
+    if (!other.head_) {
+        head_ = nullptr;
+        tail_ = nullptr;
+        size_ = 0;
         return;
     }
 
-    // Создаём первый узел с данными головы исходного списка
-    _head = new Node(other._head->_data);
+    head_ = new Node(other.head_->data);
 
-    Node* current_this = _head;         // Идём по строящемуся списку
-    Node* current_other = other._head->_next; // Идём по оставшимся узлам исходного списка
+    Node* current_this = head_;
+    Node* current_other = other.head_->next;
 
-    // Последовательно создаём копии остальных узлов и связываем их через _next
     while (current_other != nullptr) {
-        current_this->_next = new Node(current_other->_data);
-        current_this = current_this->_next;
-        current_other = current_other->_next;
+        current_this->next = new Node(current_other->data);
+        current_this = current_this->next;
+        current_other = current_other->next;
     }
 
-    _tail = current_this; // Последний созданный узел становится хвостом _tail
-    _size = other._size;  // Копируем размер
+    tail_ = current_this;
+    size_ = other.size_;
 }
 
 template <typename T>
-// Конструктор перемещения: перехватываем готовые узлы other, а сам other обнуляем
-SinglyLinkedList<T>::SinglyLinkedList(SinglyLinkedList&& other) noexcept {
-    _head = other._head;
-    _tail = other._tail;
-    _size = other._size;
-
-    // Обнуляем other, чтобы его деструктор не удалил наши узлы
-    other._head = nullptr;
-    other._tail = nullptr;
-    other._size = 0;
+SinglyLinkedList<T>::SinglyLinkedList(SinglyLinkedList&& other) noexcept
+    : head_(other.head_), tail_(other.tail_), size_(other.size_) {
+    other.head_ = nullptr;
+    other.tail_ = nullptr;
+    other.size_ = 0;
 }
 
 template <typename T>
-// При разрушении списка освобождаем память всех его узлов
-SinglyLinkedList<T>::~SinglyLinkedList() {
-    clear();
-}
+SinglyLinkedList<T>::~SinglyLinkedList() { clear(); }
 
 template <typename T>
 auto SinglyLinkedList<T>::operator=(const List& other) -> List& {
-    // Защита от самоприсваивания вида list = list
     if (this == &other) {
         return *this;
     }
 
-    this->clear(); // Удаляем старые узлы текущего списка
+    clear();
 
-    // Если other пуст — оставляем текущий список пустым
-    if (!other._head) {
-        _head = nullptr;
-        _tail = nullptr;
-        _size = 0;
+    if (!other.head_) {
+        head_ = nullptr;
+        tail_ = nullptr;
+        size_ = 0;
         return *this;
     }
 
-    // Копируем первый узел
-    _head = new Node(other._head->_data);
+    head_ = new Node(other.head_->data);
 
-    Node* current_this = _head;
-    Node* current_other = other._head->_next;
+    Node* current_this = head_;
+    Node* current_other = other.head_->next;
 
-    // Копируем остальные узлы по цепочке
     while (current_other != nullptr) {
-        current_this->_next = new Node(current_other->_data);
-        current_this = current_this->_next;
-        current_other = current_other->_next;
+        current_this->next = new Node(current_other->data);
+        current_this = current_this->next;
+        current_other = current_other->next;
     }
 
-    _tail = current_this;
-    _size = other._size;
+    tail_ = current_this;
+    size_ = other.size_;
 
     return *this;
 }
 
 template <typename T>
 auto SinglyLinkedList<T>::operator=(List&& other) noexcept -> List& {
-    // Защита от самоприсваивания вида list = std::move(list)
     if (this == &other) {
         return *this;
     }
 
-    this->clear(); // Освобождаем свои старые узлы перед перехватом чужих
+    clear();
 
-    // Забираем указатели и размер у other
-    _head = other._head;
-    _tail = other._tail;
-    _size = other._size;
+    head_ = other.head_;
+    tail_ = other.tail_;
+    size_ = other.size_;
 
-    // Делаем other пустым и безопасным для деструктора
-    other._head = nullptr;
-    other._tail = nullptr;
-    other._size = 0;
+    other.head_ = nullptr;
+    other.tail_ = nullptr;
+    other.size_ = 0;
 
     return *this;
 }
 
 template <typename T>
 void SinglyLinkedList<T>::push_front(const T& element) {
-    // Новый узел указывает _next на старую голову _head
-    Node* new_node = new Node(element, _head);
+    Node* new_node = new Node(element, head_);
 
-    // Если список был пуст, новый узел — одновременно и голова, и хвост
-    if (is_empty()) _tail = new_node;
+    if (is_empty()) {
+        tail_ = new_node;
+    }
 
-    _head = new_node; // Обновляем голову списка
-    _size++;          // Увеличиваем счётчик элементов
+    head_ = new_node;
+    ++size_;
 }
 
 template <typename T>
 void SinglyLinkedList<T>::push_back(const T& element) {
-    // Новый узел будет последним, поэтому его _next = nullptr
     Node* new_node = new Node(element);
 
-    // Если список пуст — и _head, и _tail указывают на new_node
     if (is_empty()) {
-        _head = new_node;
-        _tail = new_node;
-        _size++;
+        head_ = new_node;
+        tail_ = new_node;
+        ++size_;
         return;
     }
 
-    // Прицепляем новый узел после текущего хвоста и сдвигаем _tail
-    _tail->_next = new_node;
-    _tail = new_node;
+    tail_->next = new_node;
+    tail_ = new_node;
 
-    _size++;
+    ++size_;
 }
 
 template <typename T>
 auto SinglyLinkedList<T>::insert(const T& element, size_t index) -> Node* {
-    // Вставить можно на любую позицию от 0 до _size включительно (вставка в конец — index == _size)
-    if (index > _size) {
+    if (index > size_) {
         throw std::out_of_range("Index is out of range");
     }
     if (index == 0) {
         push_front(element);
-        return _head;
+        return head_;
     }
-    if (index == _size) {
+    if (index == size_) {
         push_back(element);
-        return _tail;
+        return tail_;
     }
 
-    // Доходим до узла перед нужной позицией (индекс index - 1)
-    Node* current_element = _head;
-    for (size_t i = 0; i < index - 1; i++) {
-        current_element = current_element->_next;
+    Node* current_element = head_;
+    for (size_t i = 0; i < index - 1; ++i) {
+        current_element = current_element->next;
     }
 
-    // Вставляем new_node между current_element и current_element->_next
-    Node* new_node = new Node(element, current_element->_next);
-    current_element->_next = new_node;
+    Node* new_node = new Node(element, current_element->next);
+    current_element->next = new_node;
 
-    _size++;
+    ++size_;
     return new_node;
 }
 
 template <typename T>
 auto SinglyLinkedList<T>::insert(const T& element, Node* pos) -> Node* {
-    // Вставить "перед nullptr" нельзя
     if (pos == nullptr) {
         throw std::invalid_argument("Can't insert before nullptr");
     }
-    // Если вставка перед головой — это push_front
-    if (pos == _head) {
+    if (pos == head_) {
         push_front(element);
-        return _head;
+        return head_;
     }
 
-    // Ищем узел current_element, который стоит прямо перед pos
-    Node* current_element = _head;
-    while (current_element != nullptr && current_element->_next != pos) {
-        current_element = current_element->_next;
+    Node* current_element = head_;
+    while (current_element != nullptr && current_element->next != pos) {
+        current_element = current_element->next;
     }
-    // Если дошли до конца и не нашли pos — передан чужой/некорректный указатель
     if (current_element == nullptr) {
         throw std::invalid_argument("Invalid pos to insert");
     }
 
-    // Вклиниваем new_node перед pos
     Node* new_node = new Node(element, pos);
-    current_element->_next = new_node;
+    current_element->next = new_node;
 
-    _size++;
+    ++size_;
     return new_node;
 }
 
@@ -397,16 +327,17 @@ T SinglyLinkedList<T>::pop_front() {
         throw std::underflow_error("Can't pop in empty list");
     }
 
-    Node* old_head = _head;      // Запоминаем старую голову, чтобы удалить после перепривязки
-    T popped = old_head->_data;  // Сохраняем значение удаляемого элемента
+    Node* old_head = head_;
+    T popped = old_head->data;
 
-    _head = _head->_next; // Сдвигаем голову на следующий элемент (или nullptr, если был 1 элемент)
-    delete old_head;      // Освобождаем память удалённого узла
+    head_ = head_->next;
+    delete old_head;
 
-    // Если в списке был ровно 1 элемент, после удаления он стал пуст — обнуляем _tail
-    if (_size == 1) _tail = nullptr;
+    if (size_ == 1) {
+        tail_ = nullptr;
+    }
 
-    _size--;
+    --size_;
     return popped;
 }
 
@@ -416,57 +347,53 @@ T SinglyLinkedList<T>::pop_back() {
         throw std::underflow_error("Can't pop in empty list");
     }
 
-    T popped = _tail->_data; // Сохраняем значение последнего элемента
+    T popped = tail_->data;
 
-    // Частный случай: был всего 1 элемент — список становится пустым
-    if (_size == 1) {
-        delete _head;
-        _head = nullptr;
-        _tail = nullptr;
-        _size--;
+    if (size_ == 1) {
+        delete head_;
+        head_ = nullptr;
+        tail_ = nullptr;
+        --size_;
         return popped;
     }
 
-    // В односвязном списке нет _prev, поэтому идём с _head до узла прямо перед _tail
-    Node* current_element = _head;
-    while (current_element->_next != _tail) {
-        current_element = current_element->_next;
+    Node* current_element = head_;
+    while (current_element->next != tail_) {
+        current_element = current_element->next;
     }
 
-    _tail = current_element;          // Предпоследний узел становится новым хвостом
-    delete current_element->_next;    // Удаляем старый хвост
-    current_element->_next = nullptr; // Новый хвост теперь последний, поэтому _next = nullptr
+    tail_ = current_element;
+    delete current_element->next;
+    current_element->next = nullptr;
 
-    _size--;
+    --size_;
     return popped;
 }
 
 template <typename T>
 T SinglyLinkedList<T>::erase(size_t index) {
-    // Допустимые индексы для удаления: от 0 до _size - 1
-    if (index >= _size) {
+    if (index >= size_) {
         throw std::out_of_range("Index is out of range");
     }
     if (index == 0) {
         return pop_front();
     }
-    if (index == _size - 1) {
+    if (index == size_ - 1) {
         return pop_back();
     }
 
-    // Находим узел перед удаляемым (индекс index - 1)
-    Node* current_element = _head;
-    for (size_t i = 0; i < index - 1; i++) {
-        current_element = current_element->_next;
+    Node* current_element = head_;
+    for (size_t i = 0; i < index - 1; ++i) {
+        current_element = current_element->next;
     }
 
-    Node* to_pop = current_element->_next; // Узел, который будем удалять
-    T popped = to_pop->_data;              // Сохраняем его значение
+    Node* to_pop = current_element->next;
+    T popped = to_pop->data;
 
-    current_element->_next = to_pop->_next; // Перекидываем связь в обход to_pop
-    delete to_pop;                          // Освобождаем память удаляемого узла
+    current_element->next = to_pop->next;
+    delete to_pop;
 
-    _size--;
+    --size_;
     return popped;
 }
 
@@ -475,80 +402,78 @@ T SinglyLinkedList<T>::erase(Node* pos) {
     if (pos == nullptr) {
         throw std::invalid_argument("Can't erase nullptr");
     }
-    if (pos == _head) {
+    if (pos == head_) {
         return pop_front();
     }
-    if (pos == _tail) {
+    if (pos == tail_) {
         return pop_back();
     }
 
-    // Ищем узел, стоящий перед pos, чтобы перепривязать его _next
-    Node* current_element = _head;
-    while (current_element != nullptr && current_element->_next != pos) {
-        current_element = current_element->_next;
+    Node* current_element = head_;
+    while (current_element != nullptr && current_element->next != pos) {
+        current_element = current_element->next;
     }
     if (current_element == nullptr) {
         throw std::invalid_argument("Invalid pos to erase");
     }
 
-    T popped = pos->_data;
-    current_element->_next = pos->_next; // Вырезаем pos из цепочки
+    T popped = pos->data;
+    current_element->next = pos->next;
 
-    delete pos; // Освобождаем память узла
+    delete pos;
 
-    _size--;
+    --size_;
     return popped;
 }
 
 template <typename T>
 auto SinglyLinkedList<T>::find(const T& element) const noexcept -> Node* {
-    Node* currentElement = _head;
+    Node* current = head_;
 
-    // Линейный поиск от начала до конца списка
-    while (currentElement != nullptr) {
-        if (currentElement->_data == element) {
-            return currentElement; // Нашли — возвращаем указатель на узел
+    while (current != nullptr) {
+        if (current->data == element) {
+            return current;
         }
 
-        currentElement = currentElement->_next;
+        current = current->next;
     }
 
-    return nullptr; // Не нашли
+    return nullptr;
 }
 
 template <typename T>
-inline size_t SinglyLinkedList<T>::size() const noexcept {
-    return _size; // Возвращаем количество элементов
+size_t SinglyLinkedList<T>::size() const noexcept {
+    return size_;
 }
 
 template <typename T>
-inline bool SinglyLinkedList<T>::is_empty() const noexcept {
-    return _size == 0; // Список пуст, когда элементов 0
+bool SinglyLinkedList<T>::is_empty() const noexcept {
+    return size_ == 0;
 }
 
 template <typename T>
-inline T& SinglyLinkedList<T>::top() const {
+T& SinglyLinkedList<T>::top() const {
     if (is_empty()) {
         throw std::underflow_error("Can't get top in empty list");
     }
 
-    return this->_head->_data; // Возвращаем элемент из головы списка
+    return head_->data;
 }
 
 template <typename T>
 void SinglyLinkedList<T>::clear() noexcept {
-    Node* currentElement = _head;
-    Node* elementToDelete;
+    Node* current = head_;
+    Node* to_delete = nullptr;
 
-    // Проходим по всем узлам и удаляем каждый через delete
-    while (currentElement != nullptr) {
-        elementToDelete = currentElement;
-        currentElement = currentElement->_next;
-        delete elementToDelete;
+    while (current != nullptr) {
+        to_delete = current;
+        current = current->next;
+        delete to_delete;
     }
 
-    // Сбрасываем состояние списка в пустое
-    _head = nullptr;
-    _tail = nullptr;
-    _size = 0;
+    head_ = nullptr;
+    tail_ = nullptr;
+    size_ = 0;
 }
+
+#endif  // LIB_SINGLY_LINKED_LIST_SINGLY_LINKED_LIST_H_
