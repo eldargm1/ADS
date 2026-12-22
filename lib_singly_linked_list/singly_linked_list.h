@@ -22,7 +22,7 @@ public:
 
     template <typename Type>
     class Iterator {
-      public:
+       public:
         explicit Iterator(Type* cur = nullptr) : cur_(cur) {}
         Iterator(const Iterator&) = default;
 
@@ -97,7 +97,7 @@ public:
             return !(*this == other);
         }
 
-      private:
+       private:
         Type* cur_;
     };
 

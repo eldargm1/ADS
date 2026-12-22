@@ -26,7 +26,7 @@ public:
 
     template <typename Type>
     class Iterator {
-      public:
+       public:
         explicit Iterator(Type* cur = nullptr, Node* tail = nullptr) noexcept
             : cur_(cur), tail_(tail) {
         }
@@ -132,7 +132,7 @@ public:
             return !(*this == other);
         }
 
-      private:
+       private:
         Type* cur_;
         Node* tail_;
     };
@@ -148,8 +148,12 @@ public:
       return iterator(nullptr, tail_);
     }
 
-    const_iterator begin() const noexcept { return const_iterator(head_, tail_); }
-    const_iterator end() const noexcept { return const_iterator(nullptr, tail_); }
+    const_iterator begin() const noexcept {
+      return const_iterator(head_, tail_);
+    }
+    const_iterator end() const noexcept {
+      return const_iterator(nullptr, tail_);
+    }
 
     DLinkedList() noexcept : head_(nullptr), tail_(nullptr), size_(0) {}
 
